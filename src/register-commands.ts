@@ -1,5 +1,48 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { Key, matchesKey, truncateToWidth } from "@earendil-works/pi-tui";
+const Key = {
+	up: "up",
+	down: "down",
+	left: "left",
+	right: "right",
+	space: "space",
+	enter: "enter",
+	escape: "escape",
+} as const;
+
+const KEY_SEQS: Record<string, readonly string[]> = {
+	up: ["\x1b[A", "\x1bOA"],
+	down: ["\x1b[B", "\x1bOB"],
+	right: ["\x1b[C", "\x1bOC"],
+	left: ["\x1b[D", "\x1bOD"],
+	space: [" "],
+	enter: ["\r", "\n"],
+	escape: ["\x1b"],
+};
+
+function matchesKey(data: string, key: string): boolean {
+	return KEY_SEQS[key]?.includes(data) ?? false;
+}
+
+function truncateToWidth(text: string, maxWidth: number): string {
+	if (maxWidth <= 0) return "";
+	let visible = 0;
+	let i = 0;
+	while (i < text.length) {
+		if (text[i] === "\x1b" && text[i + 1] === "[") {
+			const end = text.indexOf("m", i + 2);
+			if (end !== -1) {
+				i = end + 1;
+				continue;
+			}
+		}
+		if (visible >= maxWidth) {
+			return `${text.slice(0, i)}\x1b[0m`;
+		}
+		visible += 1;
+		i += 1;
+	}
+	return text;
+}
 import { buildStatusReport, FEATURE_DEFINITIONS, FFF_RUNTIME_NOT_READY_TEXT, type FeatureKey } from "./extension-common.ts";
 import { FffRuntime } from "./fff.ts";
 
