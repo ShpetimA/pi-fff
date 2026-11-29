@@ -38,7 +38,11 @@ export default function (pi: ExtensionAPI) {
 	};
 
 	const applyUiConfiguration = (ctx: ExtensionContext) => {
-		if (isFeatureEnabled("autocomplete") && runtime) {
+		if (
+			isFeatureEnabled("autocomplete") &&
+			runtime &&
+			typeof (ctx.ui as { setEditorComponent?: unknown }).setEditorComponent === "function"
+		) {
 			ctx.ui.setEditorComponent((tui, theme, keybindings) => new FffEditor(tui, theme, keybindings, runtime!));
 		}
 

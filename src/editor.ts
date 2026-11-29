@@ -1,8 +1,51 @@
-import type { KeybindingsManager } from "@earendil-works/pi-coding-agent";
-import { CustomEditor } from "@earendil-works/pi-coding-agent";
-import type { AutocompleteItem, AutocompleteProvider, AutocompleteSuggestions, TUI } from "@earendil-works/pi-tui";
-import type { EditorTheme } from "@earendil-works/pi-tui";
+import * as piCodingAgent from "@earendil-works/pi-coding-agent";
+import type { ExtensionContext, KeybindingsManager } from "@earendil-works/pi-coding-agent";
 import type { FffRuntime } from "./fff.ts";
+
+type EditorComponent = ReturnType<NonNullable<Parameters<ExtensionContext["ui"]["setEditorComponent"]>[0]>>;
+
+type AutocompleteItem = { value: string; label: string; description?: string };
+type AutocompleteSuggestions = { items: AutocompleteItem[]; prefix: string };
+type AutocompleteProvider = {
+	getSuggestions(
+		lines: string[],
+		cursorLine: number,
+		cursorCol: number,
+		options: { signal: AbortSignal; force?: boolean },
+	): Promise<AutocompleteSuggestions | null>;
+	applyCompletion(
+		lines: string[],
+		cursorLine: number,
+		cursorCol: number,
+		item: AutocompleteItem,
+		prefix: string,
+	): { lines: string[]; cursorLine: number; cursorCol: number };
+};
+type TUI = unknown;
+type EditorTheme = unknown;
+
+type CustomEditorBase = new (
+	tui: TUI,
+	theme: EditorTheme,
+	keybindings: KeybindingsManager,
+) => EditorComponent & {
+	setAutocompleteProvider(provider: AutocompleteProvider): void;
+};
+
+const BaseEditor: CustomEditorBase =
+	(piCodingAgent as unknown as { CustomEditor?: CustomEditorBase }).CustomEditor ??
+	(class {
+		getText(): string {
+			return "";
+		}
+		setText(_text: string): void {}
+		handleInput(_data: string): void {}
+		render(_width: number): string[] {
+			return [];
+		}
+		invalidate(): void {}
+		setAutocompleteProvider(_provider: AutocompleteProvider): void {}
+	} as unknown as CustomEditorBase);
 
 const PATH_DELIMITERS = new Set([" ", "\t", '"', "'", "="]);
 const MAX_RESULTS = 20;
@@ -146,7 +189,7 @@ export class FffAtAutocompleteProvider implements AutocompleteProvider {
 	}
 }
 
-export class FffEditor extends CustomEditor {
+export class FffEditor extends BaseEditor {
 	readonly #runtime: FffRuntime;
 
 	constructor(tui: TUI, theme: EditorTheme, keybindings: KeybindingsManager, runtime: FffRuntime) {
@@ -154,7 +197,7 @@ export class FffEditor extends CustomEditor {
 		this.#runtime = runtime;
 	}
 
-	override setAutocompleteProvider(provider: AutocompleteProvider): void {
+	setAutocompleteProvider(provider: AutocompleteProvider): void {
 		super.setAutocompleteProvider(new FffAtAutocompleteProvider(provider, this.#runtime));
 	}
 }
