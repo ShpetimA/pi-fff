@@ -53,6 +53,9 @@ export function registerTools(pi: ExtensionAPI, deps: ToolRegistrationDeps): voi
 			label: "read",
 			description: `${readTemplate.description} Accepts approximate file paths and resolves them with fff before reading.`,
 			parameters: readTemplate.parameters,
+			// Keeps the built-in tool's output schema, so codemode scripts get the image block of an
+			// image read ({ type, data, mimeType, note }) instead of only its text note.
+			outputSchema: readTemplate.outputSchema,
 			async execute(toolCallId, params, signal, onUpdate, ctx) {
 				const original = createReadTool(ctx.cwd);
 				const runtime = deps.getRuntime();
